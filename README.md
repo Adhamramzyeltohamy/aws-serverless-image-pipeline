@@ -11,7 +11,7 @@
 [![Step Functions](https://img.shields.io/badge/AWS-Step%20Functions-E7157B?style=for-the-badge&logo=amazonaws&logoColor=white)](https://aws.amazon.com/step-functions/)
 [![CloudFront](https://img.shields.io/badge/AWS-CloudFront%20CDN-8C4FFF?style=for-the-badge&logo=amazonaws&logoColor=white)](https://aws.amazon.com/cloudfront/)
 
-[**Live Demo**](https://dvrpfjohl42p7.cloudfront.net) · [Architecture](#architecture) · [Screenshots](#screenshots) · [Deployment](#deployment)
+[**Live Demo**](https://dvrpfjohl42p7.cloudfront.net) · [Architecture](#architecture) · [Proof of execution](#proof-of-execution) · [Deployment](#deployment)
 
 </div>
 
@@ -25,20 +25,6 @@ An event-driven, fault-tolerant image processing pipeline built entirely on AWS 
 2. generates a `250x250` thumbnail and a watermarked high-resolution copy **in parallel**,
 3. updates the job status and sends an email notification,
 4. serves the results worldwide through **Amazon CloudFront**.
-
-## Screenshots
-
-| Before upload | After processing |
-|:---:|:---:|
-| ![Web UI before upload](screenshots/web%20befor.jpeg) | ![Web UI after processing](screenshots/web%20after.jpeg) |
-
-**Step Functions: parallel execution succeeded**
-
-![Step Functions execution](screenshots/step%20function.jpeg)
-
-**SNS email notification on completion**
-
-![SNS email notification](screenshots/emailjpeg.jpeg)
 
 ## Architecture
 
@@ -90,6 +76,36 @@ flowchart LR
 | **S3 lifecycle rules** | Source bucket objects expire after **2 days**. Destination objects move to **S3 Standard-IA** after **30 days**. |
 | **Zero-trust storage** | Both buckets block all public access. CloudFront reads the destination bucket only through signed OAC requests. |
 | **Least-privilege IAM** | Each Lambda and the state machine has its own scoped execution role. |
+
+## Proof of execution
+
+Each step of the pipeline, with what it does and what it looks like when it runs.
+
+### 1. Web interface: before upload
+
+The Image Studio frontend is a single static page served from CloudFront. The user picks a JPG or PNG, and the page asks API Gateway for a pre-signed URL and uploads the file straight to S3.
+
+![Web UI before upload](screenshots/web%20befor.jpeg)
+
+### 2. Web interface: after processing
+
+When the workflow finishes, the page loads both results from CloudFront: the `250x250` thumbnail and the watermarked high-resolution copy, side by side.
+
+![Web UI after processing](screenshots/web%20after.jpeg)
+
+### 3. Step Functions: parallel execution
+
+The state machine validates the image, then runs the thumbnail branch and the watermark branch at the same time. Both branches rejoin before the final step, which updates DynamoDB and sends the notification. A green execution means every state succeeded.
+
+![Step Functions execution](screenshots/step%20function.jpeg)
+
+### 4. SNS email notification
+
+At the end of the workflow, SNS emails the result of the job, so the owner knows when an image is `COMPLETED` (or `FAILED`) without opening the console.
+
+![SNS email notification](screenshots/emailjpeg.jpeg)
+
+---
 
 ## Tech stack
 
