@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="screenshots/logo.jpg" alt="RZ Software Solutions" width="120" />
+<img src="screenshots/rz_sec_logo.jfif" alt="RZ Software Solutions" width="120" />
 
 # AWS Serverless Image Processing Pipeline
 
@@ -30,19 +30,19 @@ An event-driven, fault-tolerant image processing pipeline built entirely on AWS 
 
 | Before upload | After processing |
 |:---:|:---:|
-| ![Web UI before upload](screenshots/web-before.jpeg) | ![Web UI after processing](screenshots/web-after.jpeg) |
+| ![Web UI before upload](screenshots/web%20befor.jpeg) | ![Web UI after processing](screenshots/web%20after.jpeg) |
 
 **Step Functions: parallel execution succeeded**
 
-![Step Functions execution](screenshots/step-functions.jpeg)
+![Step Functions execution](screenshots/step%20function.jpeg)
 
 **SNS email notification on completion**
 
-![SNS email notification](screenshots/email-notification.jpeg)
+![SNS email notification](screenshots/emailjpeg.jpeg)
 
 ## Architecture
 
-![Solution architecture diagram](architecture/architecture-diagram.png)
+![Solution architecture diagram](architecture/aws-serverless-image-pipeline.drawio.png)
 
 ```mermaid
 flowchart LR
