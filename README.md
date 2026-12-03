@@ -320,12 +320,10 @@ Creates a pre-signed upload URL.
 **Then upload the file**
 
 ```http
-PUT <upload_url>
+PUT <https://4eviig7bhh.execute-api.us-east-1.amazonaws.com/upload-url>
 Content-Type: image/<extension>
 ```
 
-> [!IMPORTANT]
-> The `Content-Type` header on the PUT request must match the one used when the URL was signed, otherwise S3 answers `403 SignatureDoesNotMatch`.
 
 **Processed files**
 
@@ -488,11 +486,6 @@ To avoid charges, delete resources in this order: CloudFront distribution, state
 - [x] Parallel thumbnail and watermark processing
 - [x] Private storage served through CloudFront OAC
 - [x] Email notifications through SNS
-- [ ] Status endpoint that reads DynamoDB, so the UI stops polling CloudFront
-- [ ] Infrastructure as code (AWS SAM, CDK, or Terraform)
-- [ ] AWS WAF and rate limiting on the upload endpoint
-- [ ] More output sizes and formats such as WebP
-- [ ] CI/CD pipeline with GitHub Actions
 
 ## 👨‍💻 Author
 
