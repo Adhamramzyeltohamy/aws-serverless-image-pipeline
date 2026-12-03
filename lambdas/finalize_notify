@@ -1,0 +1,25 @@
+import boto3
+from datetime import datetime, timezone
+
+dynamodb = boto3.resource('dynamodb')
+table = dynamodb.Table('ImageMetadata')
+sns = boto3.client('sns')
+TOPIC_ARN = 'arn:aws:sns:us-east-1:147885328941:ImageProcessingAlerts'
+
+def lambda_handler(event, context):
+    key = event['key']
+    status = event.get('status', 'COMPLETED')
+    
+    table.update_item(
+        Key={'image_id': key},
+        UpdateExpression="SET #s = :s, processed_at = :t",
+        ExpressionAttributeNames={'#s': 'status'},
+        ExpressionAttributeValues={':s': status, ':t': datetime.now(timezone.utc).isoformat()}
+    )
+    
+    sns.publish(
+        TopicArn=TOPIC_ARN,
+        Subject=f"Image Processing {status}: {key}",
+        Message=f"Image '{key}' finished with status: {status}.\nPaths:\n- thumbnails/{key}\n- watermarked/{key}"
+    )
+    return {'image_id': key, 'status': status}

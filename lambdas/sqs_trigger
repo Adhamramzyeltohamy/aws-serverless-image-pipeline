@@ -1,0 +1,18 @@
+import json, urllib.parse, boto3
+
+sfn = boto3.client('stepfunctions')
+STATE_MACHINE_ARN = 'arn:aws:states:us-east-1:147885328941:stateMachine:ImageProcessingWorkflow'
+
+def lambda_handler(event, context):
+    for record in event['Records']:
+        body = json.loads(record['body'])
+        if 'Records' not in body:
+            continue
+        for s3_rec in body['Records']:
+            bucket = s3_rec['s3']['bucket']['name']
+            key = urllib.parse.unquote_plus(s3_rec['s3']['object']['key'])
+            sfn.start_execution(
+                stateMachineArn=STATE_MACHINE_ARN,
+                input=json.dumps({'bucket': bucket, 'key': key})
+            )
+    return {'status': 'triggered'}

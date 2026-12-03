@@ -1,0 +1,75 @@
+import io, boto3
+from PIL import Image, ImageEnhance
+
+s3 = boto3.client('s3')
+DEST_BUCKET = 'adham-img-dest-2026'
+LOGO_KEY = 'assets/rz_sec_logo.jfif'
+
+def enhance_and_trim_logo(logo):
+    logo = logo.convert('RGBA')
+    bg_color = logo.getpixel((0, 0))
+    datas = logo.getdata()
+    new_data = []
+    
+    # مسح الخلفية الغامقة فقط مع الحفاظ على توهج الألوان
+    for r, g, b, a in datas:
+        if abs(r - bg_color[0]) < 32 and abs(g - bg_color[1]) < 32 and abs(b - bg_color[2]) < 32:
+            new_data.append((255, 255, 255, 0))
+        else:
+            new_data.append((r, g, b, 255))
+    logo.putdata(new_data)
+    
+    # قص المساحات الشفافة الزيادة حوالين اللوجو
+    bbox = logo.getbbox()
+    if bbox:
+        logo = logo.crop(bbox)
+        
+    # تعزيز تشبع الألوان والتباين لتظهر فاقعة وزاهية
+    r, g, b, alpha = logo.split()
+    rgb_logo = Image.merge('RGB', (r, g, b))
+    rgb_logo = ImageEnhance.Color(rgb_logo).enhance(1.5)      # زيادة تشبع الألوان 50%
+    rgb_logo = ImageEnhance.Contrast(rgb_logo).enhance(1.25)  # زيادة التباين 25%
+    rgb_logo = ImageEnhance.Brightness(rgb_logo).enhance(1.1) # زيادة الإضاءة 10%
+    
+    r, g, b = rgb_logo.split()
+    return Image.merge('RGBA', (r, g, b, alpha))
+
+def lambda_handler(event, context):
+    bucket = event['bucket']
+    key = event['key']
+    mode = event['mode']  # 'thumbnail' or 'watermark'
+    
+    obj = s3.get_object(Bucket=bucket, Key=key)
+    img = Image.open(io.BytesIO(obj['Body'].read())).convert('RGBA')
+    
+    if mode == 'thumbnail':
+        img = img.convert('RGB')
+        img.thumbnail((250, 250))
+        out_key = f"thumbnails/{key}"
+    else:
+        logo_obj = s3.get_object(Bucket=DEST_BUCKET, Key=LOGO_KEY)
+        raw_logo = Image.open(io.BytesIO(logo_obj['Body'].read()))
+        logo = enhance_and_trim_logo(raw_logo)
+        
+        # ضبط الحجم ليكون 9% من عرض الصورة (واضح وأنيق)
+        w, h = img.size
+        target_logo_w = max(60, int(w * 0.09))
+        aspect_ratio = logo.height / logo.width
+        target_logo_h = int(target_logo_w * aspect_ratio)
+        logo = logo.resize((target_logo_w, target_logo_h), Image.Resampling.LANCZOS)
+        
+        # المكان: أقصى أسفل اليمين بهامش 15 بكسل وبكامل الوضوح (100% Opacity)
+        x = max(10, w - target_logo_w - 15)
+        y = max(10, h - target_logo_h - 15)
+        
+        watermark_layer = Image.new('RGBA', img.size, (0, 0, 0, 0))
+        watermark_layer.paste(logo, (x, y), logo)
+        img = Image.alpha_composite(img, watermark_layer).convert('RGB')
+        out_key = f"watermarked/{key}"
+        
+    buf = io.BytesIO()
+    img.save(buf, format='JPEG', quality=95)
+    buf.seek(0)
+    
+    s3.put_object(Bucket=DEST_BUCKET, Key=out_key, Body=buf, ContentType='image/jpeg')
+    return {'mode': mode, 'output_key': out_key}
